@@ -1,0 +1,16 @@
+profiles:
+  gpu8:
+    vram_gb: 8
+    example: "RTX 4060 8GB"
+    tiers: [small, medium]       # 12-14B @ Q4_K_M + 32k KV cache does not fit in 8GB
+  gpu16:
+    vram_gb: 16
+    example: "RTX 4060 Ti 16GB"
+    tiers: [small, medium, upper]
+llama_server:
+  ctx_per_slot: 16384            # tokens of KV cache per slot, same for every model (dev max prompt ~15k + 512 output)
+  # Each arm runs on its own server with only the slots it uses, so measured VRAM/latency is that arm's real cost:
+  # monolithic (A) = 1 slot; router+validator (B, C) = 2 slots (slot 0 router, slot 1 validator).
+  n_gpu_layers: 999
+  flash_attn: true
+  extra_args: ["--metrics", "--slots"]

@@ -1,0 +1,58 @@
+# Models under test: 2 families per tier at Q4_K_M, pinned to exact files (repo revision + sha256).
+# Download with: uv run python scripts/download_models.py [--tier small|medium|upper] [--id ...]
+# Selection (2026-12-17): instruct (non-reasoning) variants with documented native function calling,
+# Apache-2.0 licenses, GGUF builds. Ministral 3 spans all three tiers, so size effects can be read
+# within one family; the second model per tier is the strongest current alternative at that size.
+# `chat_template_kwargs` is passed to llama-server's chat template on every request.
+quantization: Q4_K_M
+optional_quantization_check: [Q8_0]
+models_dir: models          # relative to the repo root (gitignored)
+tiers:
+  small:
+    - id: ministral3-3b
+      repo: mistralai/Ministral-3-3B-Instruct-2512-GGUF
+      revision: eb599d408350ea2bb60452cb86be7c7b2fc28227
+      file: Ministral-3-3B-Instruct-2512-Q4_K_M.gguf
+      sha256: 9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8
+      size_bytes: 2147023008
+      license: apache-2.0
+    - id: qwen3.5-4b
+      repo: bartowski/Qwen_Qwen3.5-4B-GGUF
+      revision: 4168f45a16a1290d65a4ec0fa312ae917a4c15d6
+      file: Qwen_Qwen3.5-4B-Q4_K_M.gguf
+      sha256: 13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983
+      size_bytes: 3013027808
+      license: apache-2.0
+      chat_template_kwargs: {enable_thinking: false}   # hybrid thinking model: use non-thinking mode
+  medium:
+    - id: ministral3-8b
+      repo: mistralai/Ministral-3-8B-Instruct-2512-GGUF
+      revision: 0102285ad796bd99af90f58de616092e5630e970
+      file: Ministral-3-8B-Instruct-2512-Q4_K_M.gguf
+      sha256: 33e7a72cf5e6e2cfc2f2847075acc013d68bba023e35310cef86b5cf8fdca761
+      size_bytes: 5198911904
+      license: apache-2.0
+    - id: qwen3.5-9b
+      repo: bartowski/Qwen_Qwen3.5-9B-GGUF
+      revision: 182be2fd6c7bc44887d88a91cb03ff009cc9f549
+      file: Qwen_Qwen3.5-9B-Q4_K_M.gguf
+      sha256: d784ce9eda1a5a7b51e8f705a9e6310844bf4f173654d115823c775fdea56d43
+      size_bytes: 6169341984
+      license: apache-2.0
+      chat_template_kwargs: {enable_thinking: false}
+  upper:
+    - id: ministral3-14b
+      repo: mistralai/Ministral-3-14B-Instruct-2512-GGUF
+      revision: 74fac473c43357d7fb2671713608183cc72496d0
+      file: Ministral-3-14B-Instruct-2512-Q4_K_M.gguf
+      sha256: 824e0f3373e69b84f2cae46fdcb9bd1ebc6ab3bfc7acc125d818b7b8178cc613
+      size_bytes: 8239593024
+      license: apache-2.0
+    - id: gemma4-12b
+      repo: unsloth/gemma-4-12b-it-GGUF
+      revision: fc034cfff751157913579611efad8462ac1be606
+      file: gemma-4-12b-it-Q4_K_M.gguf
+      sha256: 0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42
+      size_bytes: 7121861440
+      license: apache-2.0
+      chat_template_kwargs: {enable_thinking: false}   # llama.cpp turns thinking on for Gemma 4 unless told otherwise

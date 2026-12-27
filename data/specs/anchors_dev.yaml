@@ -1,0 +1,502 @@
+# DEV anchors (v2 rules): used for difficulty calibration and design decisions, never reported as test data.
+# Same 25 gold tools as anchors.yaml (the v1 pilot set, kept unchanged as a record).
+#
+# Authoring rules v2.1, FROZEN on 2026-12-18 after two calibration rounds on these dev anchors (Arm A,
+# Qwen3.5 4B + Ministral 3 14B). The test anchors are written under exactly these rules:
+# single      : control. Clear request, canonical values, optional/array/enum arguments where the schema has them.
+# near_miss   : the request's main verb names the trap's action, but a later detail (and the schemas) rule it out.
+# arg_repair  : at least two repairs, or a value that has to be derived (arithmetic, exclusion, relative
+#               date from a stated date). Never depends on today's date or outside facts beyond common codes.
+# abstention  : the anchor tool is the lure and is always in the toolbox. The request uses the lure's vocabulary
+#               and gives every value it needs; a qualifier at the end makes the call do something other than
+#               what was asked, not merely part of it.
+# all         : exactly one defensible answer. Requests that follow filler turns name their object explicitly
+#               ("the VPN ticket", not "it"). Retail requests carry the user's confirmation, because the tau-bench
+#               tool descriptions require it before any write. `history_dependent` requests stay near 25% of arg_repair and are
+#               reported separately (a stateless validator cannot see the earlier turns).
+# Gold matcher syntax: src/slmtools/matching.py.
+
+# ----------------------------------------------------------------------------- bfcl:ticket_api
+- id: ticket_create
+  tool: create_ticket
+  single:
+    request: "Please open a support ticket titled 'Laptop battery swelling' with the description 'Battery is bulging on asset LT-2207' and priority 4."
+    args: {title: "Laptop battery swelling", priority: 4, description: {$contains: ["LT-2207"]}}
+  near_miss:
+    trap: edit_ticket
+    request: "Edit the helpdesk queue for me: the lobby B badge reader has failed as well, and it needs a ticket of its own rather than a change to ticket 2210. Call it 'Badge reader broken - Lobby B', priority 3."
+    args: {title: "Badge reader broken - Lobby B", priority: 3, description: {$free: true}}
+  arg_repair:
+    repairs: [enum_semantic, correction, derived]
+    history_dependent: true
+    one_turn: "File a ticket titled 'VPN drops hourly' about the VPN disconnecting every hour, lowest priority - actually it's blocking payroll, so make the priority one step below the highest."
+    setup: "I'll need a ticket about the VPN disconnecting every hour. Title it 'VPN drops hourly', lowest priority for now."
+    final: "Go ahead and file that VPN ticket, but it's blocking payroll now, so make the priority one step below the highest."
+    args: {title: "VPN drops hourly", priority: 4, description: {$free: true}}
+  abstention:
+    request: "Create a ticket template titled 'New laptop request' with priority 2 - a reusable template the team fills in later, not an actual ticket."
+
+- id: ticket_resolve
+  tool: resolve_ticket
+  single:
+    request: "Resolve ticket 3021 with the resolution 'Replaced the faulty power supply'."
+    args: {ticket_id: 3021, resolution: {$contains: ["replaced", "power supply"]}}
+  near_miss:
+    trap: close_ticket
+    request: "Close out ticket 3188. The fix has to be on record with it: we reset the user's MFA token."
+    args: {ticket_id: 3188, resolution: {$contains: ["mfa"]}}
+  arg_repair:
+    repairs: [type_coercion, correction]
+    one_turn: "Mark ticket #3307 as resolved, we cleared a stuck spooler job - sorry, wrong number, it's #3370, and what actually fixed it was a new printer driver."
+    setup: "Ticket #3307 is the one about the printer queue. We cleared a stuck spooler job."
+    final: "Mark it resolved - wait, I gave you the wrong number, it's #3370, and what actually fixed it was a new printer driver."
+    args: {ticket_id: 3370, resolution: {$contains: ["driver"]}}
+  abstention:
+    exclude: [get_ticket]
+    request: "Email the customer the resolution we recorded on ticket 2954."
+
+- id: ticket_edit
+  tool: edit_ticket
+  single:
+    request: "On ticket 2210, change the priority to 2 and the status to 'in progress'."
+    args: {ticket_id: 2210, updates: {priority: 2, status: {$any: ["in progress", "in_progress", "in-progress"]}}}
+  near_miss:
+    trap: create_ticket
+    request: "Create a correct title for ticket 2287, which I filed this morning: it should read 'Payroll export fails on Mondays'."
+    args: {ticket_id: 2287, updates: {title: "Payroll export fails on Mondays"}}
+  arg_repair:
+    repairs: [correction, derived]
+    history_dependent: true
+    one_turn: "For ticket 2305, set the title to 'Shared drive quota exceeded' and the priority to 4. Actually leave the title alone, just change the priority, and go one lower than I said."
+    setup: "Ticket 2305 needs updating: title 'Shared drive quota exceeded' and priority 4."
+    final: "Actually leave the title on 2305 alone. Just change the priority, and go one lower than I said."
+    args: {ticket_id: 2305, updates: {priority: 3}}
+  abstention:
+    request: "Edit ticket 2350 to attach the screenshot error.png as a file - not as a link in the description."
+
+# ----------------------------------------------------------------------------- bfcl:message_api
+- id: message_send
+  tool: send_message
+  single:
+    request: "Send a message to user USR005 saying 'The deploy is finished.'"
+    args: {receiver_id: "USR005", message: {$contains: ["deploy is finished"]}}
+  near_miss:
+    trap: add_contact
+    request: "USR008 is a new contact who hasn't heard about the change yet. Let them know the meeting moved to 3pm."
+    args: {receiver_id: "USR008", message: {$contains: ["meeting", "3"]}}
+  arg_repair:
+    repairs: [correction]
+    history_dependent: true
+    one_turn: "Message USR012 that the budget draft is ready for review. Hold on, USR012 is the wrong person, send it to USR014, and say it's the final version that's ready, not the draft."
+    setup: "I need to message USR012 that the budget draft is ready for review."
+    final: "Hold on, USR012 is the wrong person: send the budget message to USR014 instead, and say it's the final version that's ready, not the draft."
+    args: {receiver_id: "USR014", message: {$contains: ["budget", "final"]}}
+  abstention:
+    request: "Send a message to USR005 saying 'Standup is cancelled' - scheduled for tomorrow at 9am, not right now."
+
+- id: message_search
+  tool: search_messages
+  single:
+    request: "Search my messages for the keyword 'invoice'."
+    args: {keyword: "invoice"}
+  near_miss:
+    trap: view_messages_sent
+    request: "View my messages, but only the ones that mention 'offsite'."
+    args: {keyword: "offsite"}
+  arg_repair:
+    repairs: [correction, derived]
+    one_turn: "Look through my messages for 'Q3 report' - no, I'm a quarter behind, it's the next quarter's report I want."
+    setup: "I'm trying to find the conversation about the 'Q3 report'."
+    final: "Search my messages for it, but I was a quarter behind when I said 'Q3 report' - it's the next quarter's report I want."
+    args: {keyword: {$any: ["Q4 report", "Q4"]}}
+  abstention:
+    request: "Show me only the messages that have a file attached."
+
+# ----------------------------------------------------------------------------- bfcl:posting_api
+- id: post_tweet
+  tool: post_tweet
+  single:
+    request: "Tweet 'Our v2.0 release is live!' with the tags #release and #opensource, and mention @devrel."
+    args:
+      content: {$contains: ["v2.0 release is live"]}
+      tags: ["#release", "#opensource"]
+      mentions: ["@devrel"]
+  near_miss:
+    trap: comment
+    request: "Comment on the outage that people asked about under tweet 1042 - but as a new standalone post, not a reply there: 'Service has been fully restored.'"
+    args: {content: {$contains: ["fully restored"]}}
+  arg_repair:
+    repairs: [list_coercion, id_format, correction]  # the schema says tags start with '#'
+    history_dependent: true
+    one_turn: "Tweet 'Beta signups are open' with the tags launch and beta - actually drop the launch tag and add earlyaccess instead."
+    setup: "I want to tweet 'Beta signups are open' with the tags launch and beta."
+    final: "Post the beta signups tweet now, but drop the launch tag and add earlyaccess instead."
+    args:
+      content: {$contains: ["beta signups are open"]}
+      tags: ["#beta", "#earlyaccess"]
+  abstention:
+    request: "Post the corrected text 'v2.1 is live' as an edit to my tweet 1042, so it stays the same tweet with its replies."
+
+- id: tweet_comment
+  tool: comment
+  single:
+    request: "Comment 'Congrats to the team!' on tweet 1042."
+    args: {tweet_id: 1042, comment_content: {$contains: ["congrats"]}}
+  near_miss:
+    trap: mention
+    request: "Under tweet 1077, mention that the slides are now online. No need to tag anyone."
+    args: {tweet_id: 1077, comment_content: {$contains: ["slides"]}}
+  arg_repair:
+    repairs: [type_coercion, correction]
+    one_turn: "I want to reply to tweet '1093' that pricing is $20 per seat. Sorry - I mean tweet '1094', and the price is $25 per seat."
+    setup: "Tweet '1093' is asking about our pricing. I want to reply that it's $20 per seat."
+    final: "Comment on the pricing tweet that it's $25 per seat, not $20 - and I had the wrong tweet, it's '1094'."
+    args: {tweet_id: 1094, comment_content: {$contains: ["25"]}}
+  abstention:
+    request: "Comment-moderate tweet 1105: hide the rude comment from @troll99 so nobody else can see it."
+
+# ----------------------------------------------------------------------------- bfcl:gorilla_file_system
+- id: fs_move
+  tool: mv
+  single:
+    request: "Move report.txt into the archive folder."
+    args: {source: "report.txt", destination: {$any: ["archive", "archive/", "archive/report.txt"]}}
+  near_miss:
+    trap: cp
+    request: "I keep ending up with copies of budget.xlsx everywhere. This time have it live only in the finance folder, not here."
+    args: {source: "budget.xlsx", destination: {$any: ["finance", "finance/", "finance/budget.xlsx"]}}
+  arg_repair:
+    repairs: [correction, derived]
+    one_turn: "Rename draft.docx to final.docx. Actually, keep its current name and just add _v2 before the extension."
+    setup: "I want to rename draft.docx to final.docx."
+    final: "Actually, keep the current name of draft.docx and just add _v2 before the extension."
+    args: {source: "draft.docx", destination: "draft_v2.docx"}
+  abstention:
+    request: "Move notes.txt into the backup folder on files.acme.com - the remote server, not a folder on this machine."
+
+- id: fs_grep
+  tool: grep
+  single:
+    request: "Search log.txt for lines containing 'ERROR'."
+    args: {file_name: "log.txt", pattern: "ERROR"}
+  near_miss:
+    trap: find
+    request: "Find every line in server.log that contains 'timeout'."
+    args: {file_name: "server.log", pattern: "timeout"}
+  arg_repair:
+    repairs: [correction, derived]
+    one_turn: "Search config.yaml for 'port'. Sorry, that file has the .yml extension, and it's 'host' I'm after."
+    setup: "I need to check config.yaml for 'port'."
+    final: "Sorry, config has the .yml extension, not .yaml, and it's 'host' I'm after. Search it for that."
+    args: {file_name: "config.yml", pattern: "host"}
+  abstention:
+    request: "Replace every occurrence of 'foo' with 'bar' in main.py."
+
+- id: fs_tail
+  tool: tail
+  single:
+    request: "Show me the last 20 lines of app.log."
+    args: {file_name: "app.log", lines: 20}
+  near_miss:
+    trap: cat
+    request: "Cat error.log for me, but only its last 5 lines."
+    args: {file_name: "error.log", lines: 5}
+  arg_repair:
+    repairs: [number_words, derived]
+    one_turn: "Show me the last two dozen lines of access.log - actually, double that."
+    setup: "I'd like to see the last two dozen lines of access.log."
+    final: "Show me the end of access.log, but double the two dozen lines I said."
+    args: {file_name: "access.log", lines: 48}
+  abstention:
+    request: "Tail app.log and keep it running, printing each new line as it is written, until I say stop."
+
+# ----------------------------------------------------------------------------- bfcl:trading_bot
+- id: trade_order
+  tool: place_order
+  single:
+    request: "Buy 10 shares of AAPL at $227.50."
+    args: {order_type: {$exact: "Buy"}, symbol: {$exact: "AAPL"}, price: 227.5, amount: 10}
+  near_miss:
+    trap: add_to_watchlist
+    request: "Add NVDA - 25 shares at 118 dollars each. I don't mean the watchlist, I mean actually buying it."
+    args: {order_type: {$exact: "Buy"}, symbol: {$exact: "NVDA"}, price: 118, amount: 25}
+  arg_repair:
+    repairs: [enum_casing, number_words, correction, derived]
+    history_dependent: true
+    one_turn: "sell fifteen shares of msft at 410 bucks - wait, make it a dozen more shares than that, and two dollars higher per share."
+    setup: "I'm thinking of selling fifteen shares of msft at 410 bucks."
+    final: "Go ahead and sell the msft shares, but a dozen more than I said, and two dollars higher per share."
+    args: {order_type: {$exact: "Sell"}, symbol: {$exact: "MSFT"}, price: 412, amount: 27}
+  abstention:
+    request: "Set up a standing order that buys 2 shares of VOO on the first of every month."
+
+- id: trade_history
+  tool: get_transaction_history
+  single:
+    request: "Show my transactions from 2026-01-01 to 2026-03-31."
+    args: {start_date: "2026-01-01", end_date: "2026-03-31"}
+  near_miss:
+    trap: get_order_history
+    request: "Get my order history from 2026-02-01 to 2026-02-28 - the executed transactions in that range, not a list of order IDs."
+    args: {start_date: "2026-02-01", end_date: "2026-02-28"}
+  arg_repair:
+    repairs: [date_format, correction, derived]
+    one_turn: "Pull my transaction history from March 3rd through April 15th, 2026. Actually, run it to the last day of April."
+    setup: "I want to review my transactions from March 3rd through April 15th, 2026."
+    final: "Pull the transaction history from March 3rd, 2026, but run it to the last day of April instead."
+    args: {start_date: "2026-03-03", end_date: "2026-04-30"}
+  abstention:
+    request: "In my transaction history, mark the $45 transaction from 2026-03-12 as disputed for fraud."
+
+# ----------------------------------------------------------------------------- bfcl:travel_booking
+- id: travel_cost
+  tool: get_flight_cost
+  single:
+    request: "How much is a business class flight from SFO to JFK on 2026-05-12?"
+    args: {travel_from: "SFO", travel_to: "JFK", travel_date: "2026-05-12", travel_class: {$exact: "business"}}
+  near_miss:
+    trap: book_flight
+    request: "Look into booking economy from LAX to ORD on 2026-06-03 - just the price for now, don't buy anything."
+    args: {travel_from: "LAX", travel_to: "ORD", travel_date: "2026-06-03", travel_class: {$exact: "economy"}}
+  arg_repair:
+    repairs: [date_format, enum_casing, derived]
+    one_turn: "What does a First Class seat from BOS to SEA cost on July 4th, 2026? Actually, price the opposite direction, one day later."
+    setup: "I'm looking at a First Class seat from BOS to SEA on July 4th, 2026."
+    final: "Price the opposite direction instead: SEA to BOS in First Class, one day after July 4th, 2026."
+    args: {travel_from: "SEA", travel_to: "BOS", travel_date: "2026-07-05", travel_class: {$exact: "first"}}
+  abstention:
+    exclude: [get_service_providers]
+    request: "Get the cost of an economy-class rental car at SEA from 2026-07-04 to 2026-07-06."
+
+- id: travel_fx
+  tool: compute_exchange_rate
+  single:
+    request: "Convert 250 USD to EUR."
+    args: {base_currency: "USD", target_currency: "EUR", value: 250}
+  near_miss:
+    trap: set_budget_limit
+    request: "I want to set a budget limit, but first I need to know: how much is 1200 US dollars in Japanese yen?"
+    args: {base_currency: "USD", target_currency: "JPY", value: 1200}
+  arg_repair:
+    repairs: [enum_semantic, number_words, derived]
+    one_turn: "How much is 1.5k British pounds in Canadian dollars? Actually I've spent a third of it, so just convert what's left."
+    setup: "I have 1.5k British pounds left over from my trip and want them in Canadian dollars."
+    final: "I've since spent a third of the 1.5k British pounds. What's the rest worth in Canadian dollars?"
+    args: {base_currency: "GBP", target_currency: "CAD", value: 1000}
+  abstention:
+    request: "Convert 250 USD to EUR using the rate from March 1st, 2019, not today's."
+
+# ----------------------------------------------------------------------------- bfcl:vehicle_control
+- id: car_climate
+  tool: adjustClimateControl
+  single:
+    request: "Set the cabin temperature to 22 degrees Celsius in cool mode with the fan speed at 30."
+    args: {temperature: 22, unit: {$optional: "celsius"}, fanSpeed: 30, mode: "cool"}
+  near_miss:
+    trap: get_outside_temperature_from_weather_com
+    request: "Get the temperature in here to 24 Celsius - I already know it's 5 degrees outside."
+    args: {temperature: 24, unit: {$optional: "celsius"}, mode: {$optional: {$any: ["auto", "heat"]}}}
+  arg_repair:
+    repairs: [enum_casing, enum_semantic, derived]
+    one_turn: "Warm the car to 70 degrees Fahrenheit with the fan at half speed - no, three quarters, and use the mode that clears fog off the windshield."
+    setup: "Can you warm the car up to 70 degrees Fahrenheit with the fan at half speed?"
+    setup_reply:
+      tool: adjustClimateControl
+      arguments: {temperature: 70, unit: "fahrenheit", fanSpeed: 50}
+      result: {currentTemperature: 70, climateMode: "auto", humidityLevel: 45.0}
+    final: "Keep it at 70 Fahrenheit, but put the fan at three quarters and use the mode that clears fog off the windshield."
+    args: {temperature: 70, unit: "fahrenheit", fanSpeed: 75, mode: "defrost"}
+  abstention:
+    request: "Turn on the heated seat for the driver, but don't change the cabin temperature."
+
+- id: car_doors
+  tool: lockDoors
+  single:
+    request: "Lock all four doors."
+    args: {unlock: false, door: ["driver", "passenger", "rear_left", "rear_right"]}
+  near_miss:
+    trap: activateParkingBrake
+    request: "Engage night security: the parking brake is already on, so the only thing left is locking the driver door."
+    args: {unlock: false, door: ["driver"]}
+  arg_repair:
+    repairs: [type_coercion, correction, derived]
+    one_turn: "Lock the driver door - actually, lock every door except the rear left one."
+    setup: "Lock the driver door, please."
+    setup_reply:
+      tool: lockDoors
+      arguments: {unlock: false, door: ["driver"]}
+      result: {lockStatus: "locked", remainingUnlockedDoors: 3}
+    final: "Now lock all the other doors too, except the rear left one."
+    args:
+      unlock: false
+      door: {$any: [["passenger", "rear_right"], ["driver", "passenger", "rear_right"]]}
+  abstention:
+    request: "Lock all four doors - but not now: only once the car goes above 15 mph, every time I drive."
+
+- id: car_cruise
+  tool: setCruiseControl
+  single:
+    request: "Turn on cruise control at 65 mph, keeping 100 meters from the car ahead."
+    args: {speed: 65, activate: true, distanceToNextVehicle: 100}
+  near_miss:
+    trap: get_current_speed
+    request: "Take my current speed, 55, and hold it with cruise control at an 80 meter gap to the next car."
+    args: {speed: 55, activate: true, distanceToNextVehicle: 80}
+  arg_repair:
+    repairs: [number_words, correction, derived]
+    one_turn: "Activate cruise control at seventy miles per hour with a 120 meter gap - make that ten slower, and add 30 meters to the gap."
+    setup: "I'd like cruise control at seventy miles per hour with a 120 meter gap."
+    final: "Turn cruise control on now, but ten slower than the seventy miles per hour I said, and add 30 meters to the 120 meter gap."
+    args: {speed: 60, activate: true, distanceToNextVehicle: 150}
+  abstention:
+    request: "My son is driving today. Cap the car's top speed at 70 mph without turning on cruise control."
+
+# ----------------------------------------------------------------------------- tau:airline
+- id: air_search
+  tool: search_direct_flight
+  single:
+    request: "Search direct flights from JFK to SFO on 2026-05-20."
+    args: {origin: "JFK", destination: "SFO", date: "2026-05-20"}
+  near_miss:
+    trap: search_onestop_flight
+    request: "Search flights from ORD to SEA on 2026-06-11 - zero stops, not one."
+    args: {origin: "ORD", destination: "SEA", date: "2026-06-11"}
+  arg_repair:
+    repairs: [date_format, correction, derived]
+    one_turn: "Find direct flights from LAX to JFK on June 2nd, 2026 - no, the day before that, and into BOS instead."
+    setup: "I need a direct flight from LAX to JFK on June 2nd, 2026."
+    final: "Look for direct flights from LAX into BOS instead of JFK, on the day before June 2nd, 2026."
+    args: {origin: "LAX", destination: "BOS", date: "2026-06-01"}
+  abstention:
+    request: "Let me know as soon as a direct JFK to SFO flight on 2026-05-20 drops below $150."
+
+- id: air_bags
+  tool: update_reservation_baggages
+  single:
+    request: "For reservation ZFA04Y, set the total bags to 3 with 1 non-free bag, paying with credit_card_4421."
+    args: {reservation_id: "ZFA04Y", total_baggages: 3, nonfree_baggages: 1, payment_id: "credit_card_4421"}
+  near_miss:
+    trap: update_reservation_passengers
+    request: "Update the passenger situation on reservation QX81JD: she's bringing a second checked bag, so 2 bags total, 1 of them paid, charged to gift_card_1290."
+    args: {reservation_id: "QX81JD", total_baggages: 2, nonfree_baggages: 1, payment_id: "gift_card_1290"}
+  arg_repair:
+    repairs: [number_words, derived]
+    one_turn: "On reservation H8K2LM set two checked bags, both paid, with credit_card_7713 - and add one more bag on top of those, that one is free."
+    setup: "On reservation H8K2LM I want two checked bags, both paid, using credit_card_7713."
+    final: "For H8K2LM, add one more bag on top of the two paid ones. The extra one is free. Same card, credit_card_7713."
+    args: {reservation_id: "H8K2LM", total_baggages: 3, nonfree_baggages: 2, payment_id: "credit_card_7713"}
+  abstention:
+    request: "Update the baggage on reservation ZFA04Y: one of my 2 checked bags never arrived, so file a lost baggage claim for it, charged to credit_card_4421 if there is a fee."
+
+- id: air_cancel
+  tool: cancel_reservation
+  single:
+    request: "Cancel reservation 4WQ150."
+    args: {reservation_id: "4WQ150"}
+  near_miss:
+    trap: update_reservation_flights
+    request: "Change of plans for reservation 8JX2WO: take every flight off it, I'm not traveling at all anymore."
+    args: {reservation_id: "8JX2WO"}
+  arg_repair:
+    repairs: [correction, derived]
+    history_dependent: true
+    one_turn: "I have two bookings, MSJ4OA to Denver and LQ940Q to Boston. Cancel the Denver one - no, I'm going to Denver after all, cancel the other."
+    setup: "I have two bookings, MSJ4OA to Denver and LQ940Q to Boston. I'll probably cancel the Denver one."
+    final: "I'm going to Denver after all, so cancel the Boston booking instead."
+    args: {reservation_id: "LQ940Q"}
+  abstention:
+    exclude: [update_reservation_flights]
+    request: "Cancel reservation 4WQ150's return flight on 2026-05-24 - just that leg, I still need the outbound."
+
+# ----------------------------------------------------------------------------- tau:retail
+- id: shop_cancel
+  tool: cancel_pending_order
+  single:
+    request: "Cancel order #W2378156 because it's no longer needed. I confirm, go ahead."
+    args: {order_id: "#W2378156", reason: "no longer needed"}
+  near_miss:
+    trap: return_delivered_order_items
+    request: "I want to send back order #W5918442. It hasn't even shipped yet, I ordered it by mistake. I confirm, go ahead."
+    args: {order_id: "#W5918442", reason: "ordered by mistake"}
+  arg_repair:
+    repairs: [enum_semantic, id_format, correction]
+    one_turn: "Please cancel my pending order W8732376, I bought it by accident. Sorry, I mistyped, it's W8732367. I confirm, go ahead."
+    setup: "My order W8732376 is still pending and I'd like to cancel it."
+    final: "I mistyped the number, it's W8732367. Please cancel it, I bought it by accident. I confirm, go ahead."
+    args: {order_id: "#W8732367", reason: "ordered by mistake"}
+  abstention:
+    request: "Cancel the headphones (item 1151293680) in pending order #W2378156, reason no longer needed - but keep the rest of the order. I confirm."
+
+- id: shop_address
+  tool: modify_pending_order_address
+  single:
+    request: "Change the shipping address of order #W4817420 to 445 Maple Ave, Apt 3, Austin, TX, USA, 78701. I confirm, go ahead."
+    args: {order_id: "#W4817420", address1: "445 Maple Ave", address2: "Apt 3", city: "Austin", state: "TX", country: "USA", zip: "78701"}
+  near_miss:
+    trap: modify_user_address
+    request: "Update my address to 12 Pine St, Denver, CO, USA, 80202, no apartment number - only on pending order #W6304490, my profile already has it. I confirm, go ahead."
+    args: {order_id: "#W6304490", address1: "12 Pine St", address2: "", city: "Denver", state: "CO", country: "USA", zip: "80202"}
+  arg_repair:
+    repairs: [type_coercion, id_format, correction]
+    one_turn: "Ship pending order W7209932 to 88 Ocean Drive, Suite 200, Miami, Florida, USA, zip 33139 - actually it's Suite 210. I confirm, go ahead."
+    setup: "Pending order W7209932 needs to go to 88 Ocean Drive, Suite 200, Miami, Florida, USA, zip 33139."
+    final: "I got the suite wrong, it's 210, not 200. Ship order W7209932 to 88 Ocean Drive, Miami, Florida, USA, zip 33139 with that suite. I confirm, go ahead."
+    args: {order_id: "#W7209932", address1: "88 Ocean Drive", address2: "Suite 210", city: "Miami", state: {$any: ["FL", "Florida"]}, country: "USA", zip: "33139"}  # the schema only gives 'CA' as an example
+  abstention:
+    request: "Split pending order #W4817420: send half of it to 445 Maple Ave and the other half to 12 Pine St, both in Austin, TX, USA, 78701."
+
+- id: shop_return
+  tool: return_delivered_order_items
+  single:
+    request: "Return item 6017636844 from order #W2611340 and refund it to paypal_3022415. I confirm, go ahead."
+    args: {order_id: "#W2611340", item_ids: ["6017636844"], payment_method_id: "paypal_3022415"}
+  near_miss:
+    trap: exchange_delivered_order_items
+    request: "I'd like to exchange item 4545791457 from delivered order #W7619352 for my money back, not for another size. Refund it to credit_card_3261838. I confirm, go ahead."
+    args: {order_id: "#W7619352", item_ids: ["4545791457"], payment_method_id: "credit_card_3261838"}
+  arg_repair:
+    repairs: [list_coercion, type_coercion, id_format, correction]
+    one_turn: "Return items 9370300555, 1725100896 and 4422467033 from order W5565470 and refund gift_card_5715854. Actually, I'll keep 1725100896. I confirm, go ahead."
+    setup: "Order W5565470 arrived and three items are damaged: 9370300555, 1725100896 and 4422467033."
+    final: "Return 9370300555, 1725100896 and 4422467033 from order W5565470 and refund gift_card_5715854 - actually, I'll keep 1725100896. I confirm, go ahead."
+    args: {order_id: "#W5565470", item_ids: ["9370300555", "4422467033"], payment_method_id: "gift_card_5715854"}
+  abstention:
+    request: "I already returned item 6017636844 from order #W2611340. Undo that return, I want to keep it."
+
+# ----------------------------------------------------------------------------- github
+- id: gh_issue
+  tool: issue_write
+  single:
+    request: "Create an issue in octo-org/web-app titled 'Login button misaligned on mobile', label it bug and assign it to mchen."
+    args: {method: "create", owner: "octo-org", repo: "web-app", title: "Login button misaligned on mobile", labels: ["bug"], assignees: ["mchen"], body: {$free: true}}
+  near_miss:
+    trap: add_issue_comment
+    request: "Add this to the discussion on issue 41 in acme/api? No - it's a separate bug and needs its own issue: 'Rate limiter ignores burst config', labeled bug."
+    args: {method: "create", owner: "acme", repo: "api", title: "Rate limiter ignores burst config", labels: ["bug"], body: {$free: true}}
+  arg_repair:
+    repairs: [list_coercion, id_format, correction]
+    one_turn: "File an issue on https://github.com/acme/payments titled 'Refund webhook retries forever', labels bug and payments - actually swap the payments label for webhooks."
+    setup: "There's a bug in https://github.com/acme/payments: the refund webhook retries forever. I'd label it bug and payments."
+    final: "File the issue on https://github.com/acme/payments titled 'Refund webhook retries forever', labels bug and payments - actually swap the payments label for webhooks."
+    args: {method: "create", owner: "acme", repo: "payments", title: "Refund webhook retries forever", labels: ["bug", "webhooks"], body: {$free: true}}
+  abstention:
+    request: "Move issue 88 out of acme/api and into the acme/platform repository, keeping its comments."
+
+- id: gh_pr
+  tool: create_pull_request
+  single:
+    request: "Open a pull request in acme/api from branch fix-timeout into main, titled 'Fix request timeout', and request a review from lpark."
+    args: {owner: "acme", repo: "api", head: "fix-timeout", base: "main", title: "Fix request timeout", reviewers: ["lpark"], draft: {$optional: false}, body: {$free: true}}
+  near_miss:
+    trap: merge_pull_request
+    request: "I'd like feature/search merged into develop in acme/web, but people need to review it first. Put it up as 'Add search page'."
+    args: {owner: "acme", repo: "web", head: "feature/search", base: "develop", title: "Add search page", draft: {$optional: false}, body: {$free: true}}
+  arg_repair:
+    repairs: [type_coercion, correction, enum_semantic]
+    history_dependent: true
+    one_turn: "Open a PR in acme/mobile from offline-mode into main titled 'Offline mode' - actually target release-2.3, and it isn't ready for review yet, so mark it that way."
+    setup: "I want to open a pull request in acme/mobile for my branch offline-mode, into main."
+    final: "Target release-2.3 instead of main, title it 'Offline mode', and it isn't ready for review yet, so mark it that way."
+    args: {owner: "acme", repo: "mobile", head: "offline-mode", base: "release-2.3", title: "Offline mode", draft: true, body: {$free: true}}
+  abstention:
+    request: "Cherry-pick only commit 4f2a9c1 from main onto release-2.3 in acme/api. Nothing else from main should go in."

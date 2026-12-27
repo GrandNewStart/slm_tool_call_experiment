@@ -1,0 +1,14 @@
+{
+  "version": "1",
+  "sha256": "d7a89f220fcf51e5089f6c5b8da53c1e18a54d94f1ea3bfea7554546c4e18d6d",
+  "n_cases": 1800,
+  "by_task": {
+    "single": 450,
+    "near_miss": 450,
+    "arg_repair": 450,
+    "abstention": 450
+  },
+  "anchors": 25,
+  "unique_toolboxes": 192,
+  "seed": 20261217
+}

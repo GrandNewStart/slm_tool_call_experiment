@@ -1,0 +1,237 @@
+# Filler turns ("intermediate tool noise") keyed by family. Each filler is a user request with a gold
+# assistant tool call and a canned tool result. {slot} placeholders are drawn per turn from `slots`;
+# a value that is exactly one placeholder keeps the slot's YAML type. `rows` draw paired values together.
+# Fillers are only used when their tool is in the case's toolbox and is neither the gold nor the trap tool.
+
+bfcl:ticket_api:
+  - tool: get_ticket
+    request: "What's the status of ticket {id}?"
+    args: {ticket_id: "{id}"}
+    result: {id: "{id}", title: "{title}", status: "open", priority: "{prio}"}
+    slots: {id: [4101, 4117, 4130, 4152], title: ["Monitor flickers", "Cannot access shared drive", "Outlook keeps crashing", "Desk phone has no dial tone"], prio: [1, 2, 3]}
+  - tool: get_user_tickets
+    request: "List my {status} tickets."
+    args: {status: "{status}"}
+    result: [{id: 4101, title: "Monitor flickers", status: "{status}"}, {id: 4130, title: "Outlook keeps crashing", status: "{status}"}]
+    slots: {status: ["open", "closed"]}
+  - tool: close_ticket
+    request: "Close ticket {id}, it's no longer relevant."
+    args: {ticket_id: "{id}"}
+    result: {status: "Ticket {id} has been closed successfully."}
+    slots: {id: [3990, 3998, 4004]}
+  - tool: ticket_get_login_status
+    request: "Am I still logged in to the ticket system?"
+    args: {}
+    result: {login_status: true}
+
+bfcl:message_api:
+  - tool: list_users
+    request: "Who is in the workspace?"
+    args: {}
+    result: {user_list: ["Alice", "Bob", "Catherine", "Daniel", "Priya"]}
+  - tool: get_user_id
+    request: "What's the user ID for {name}?"
+    args: {user: "{name}"}
+    result: {user_id: "{uid}"}
+    rows: [{name: "Alice", uid: "USR001"}, {name: "Bob", uid: "USR002"}, {name: "Catherine", uid: "USR003"}]
+  - tool: get_message_stats
+    request: "How many messages have I sent and received?"
+    args: {}
+    result: {stats: {received_count: 12, total_contacts: 4}}
+  - tool: view_messages_sent
+    request: "Show me everything I've sent so far."
+    args: {}
+    result: {messages: {USR002: ["Lunch at noon?"], USR003: ["Draft attached."]}}
+
+bfcl:posting_api:
+  - tool: get_tweet
+    request: "Pull up tweet {id}."
+    args: {tweet_id: "{id}"}
+    result: {id: "{id}", username: "{user}", content: "{content}", tags: [], mentions: []}
+    slots: {id: [2001, 2015, 2033], user: ["devrel_jo", "cloudops", "uxdaily"], content: ["Shipping day!", "Postmortem is up", "New icons landed"]}
+  - tool: get_user_stats
+    request: "How many followers does {user} have?"
+    args: {username: "{user}"}
+    result: {tweet_count: 314, following_count: 120, retweet_count: 41}
+    slots: {user: ["devrel_jo", "cloudops", "uxdaily"]}
+  - tool: follow_user
+    request: "Follow {user} for me."
+    args: {username_to_follow: "{user}"}
+    result: {follow_status: true}
+    slots: {user: ["infra_weekly", "pydata_news", "secalerts"]}
+  - tool: search_tweets
+    request: "Search tweets about {kw}."
+    args: {keyword: "{kw}"}
+    result: [{id: 2040, username: "cloudops", content: "Thoughts on {kw}", tags: [], mentions: []}]
+    slots: {kw: ["kubernetes", "rust", "observability"]}
+
+bfcl:gorilla_file_system:
+  - tool: ls
+    request: "What's in the current folder?"
+    args: {}
+    result: {current_directory_content: ["archive", "data", "finance", "scripts", "access.log", "app.log", "budget.xlsx", "config.yml", "draft.docx", "error.log", "log.txt", "main.py", "notes.md", "notes.txt", "report.txt", "server.log"]}
+  - tool: pwd
+    request: "Which directory am I in?"
+    args: {}
+    result: {current_working_directory: "/workspace/{dir}"}
+    slots: {dir: ["alex", "project", "docs"]}
+  - tool: cat
+    request: "Show me what's in {file}."
+    args: {file_name: "{file}"}
+    result: {file_content: "{content}"}
+    rows: [{file: "notes.md", content: "Meeting at 10."}, {file: "todo.txt", content: "1. fix login"}, {file: "README.md", content: "Project overview"}]
+  - tool: wc
+    request: "How many lines are in {file}?"
+    args: {file_name: "{file}", mode: "l"}
+    result: {count: "{n}", type: "lines"}
+    slots: {file: ["notes.md", "todo.txt", "data.csv"], n: [12, 48, 230]}
+  - tool: mkdir
+    request: "Create a folder called {dir}."
+    args: {dir_name: "{dir}"}
+    result: {}
+    slots: {dir: ["drafts", "exports", "tmp"]}
+
+bfcl:trading_bot:
+  - tool: get_stock_info
+    request: "What's {sym} trading at?"
+    args: {symbol: "{sym}"}
+    result: {price: "{price}", percent_change: 0.42, volume: 1.8, MA_5: "{price}", MA_20: "{price}"}
+    rows: [{sym: "GOOG", price: 176.4}, {sym: "AMZN", price: 189.2}, {sym: "TSLA", price: 244.8}]
+  - tool: get_watchlist
+    request: "Show my watchlist."
+    args: {}
+    result: {watchlist: ["NVDA", "AMD", "INTC"]}
+  - tool: get_account_info
+    request: "What's my account balance?"
+    args: {}
+    result: {account_id: 12345, balance: 15420.5, binding_card: 1974202140965533}
+  - tool: get_symbol_by_name
+    request: "What's the ticker for {company}?"
+    args: {name: "{company}"}
+    result: {symbol: "{sym}"}
+    rows: [{company: "Apple", sym: "AAPL"}, {company: "Nvidia", sym: "NVDA"}, {company: "Microsoft", sym: "MSFT"}]
+
+bfcl:travel_booking:
+  - tool: get_nearest_airport_by_city
+    request: "What's the nearest airport to {city}?"
+    args: {location: "{city}"}
+    result: {nearest_airport: "{code}"}
+    rows: [{city: "San Francisco", code: "SFO"}, {city: "Chicago", code: "ORD"}, {city: "Boston", code: "BOS"}]
+  - tool: travel_booking_list_all_airports
+    request: "Which airports can I fly from?"
+    args: {}
+    result: {airports: ["SFO", "LAX", "JFK", "ORD", "BOS", "SEA"]}
+  - tool: get_all_credit_cards
+    request: "Which credit cards do I have on file?"
+    args: {}
+    result: {credit_card_list: {"144756014165": {card_number: "4320...3245", expiration_date: "12/27", cardholder_name: "Alex Kim"}}}
+  - tool: travel_get_login_status
+    request: "Am I logged in to the travel system?"
+    args: {}
+    result: {status: true}
+
+bfcl:vehicle_control:
+  - tool: check_tire_pressure
+    request: "Check the tire pressure."
+    args: {}
+    result: {frontLeftTirePressure: 32.0, frontRightTirePressure: 32.0, rearLeftTirePressure: 30.0, rearRightTirePressure: 30.0, healthy_tire_pressure: true}
+  - tool: get_current_speed
+    request: "How fast am I going?"
+    args: {}
+    result: {currentSpeed: "{speed}"}
+    slots: {speed: [42.0, 58.5, 63.0]}
+  - tool: setHeadlights
+    request: "Turn the headlights {mode}."
+    args: {mode: "{mode}"}
+    result: {headlightStatus: "{mode}"}
+    slots: {mode: ["on", "off"]}
+  - tool: estimate_distance
+    request: "How far is it from {a} to {b}?"
+    args: {cityA: "{a}", cityB: "{b}"}
+    result: {distance: "{d}"}
+    rows: [{a: "83214", b: "56108", d: 128.4}, {a: "74532", b: "62947", d: 302.9}]
+  - tool: displayCarStatus
+    request: "Show me the {opt} status."
+    args: {option: "{opt}"}
+    result: {"{opt}": "ok"}
+    slots: {opt: ["fuel", "battery", "engine"]}
+
+tau:airline:
+  - tool: get_reservation_details
+    request: "Show me the details of reservation {rid}."
+    args: {reservation_id: "{rid}"}
+    result: {reservation_id: "{rid}", origin: "JFK", destination: "SEA", flight_type: "one_way", cabin: "economy", status: "active"}
+    slots: {rid: ["EHGLP3", "K1NW8N", "SDZQKO"]}
+  - tool: airline_get_user_details
+    request: "Look up the airline profile for user {uid}."
+    args: {user_id: "{uid}"}
+    result: {user_id: "{uid}", membership: "gold", reservations: ["EHGLP3"]}
+    slots: {uid: ["mia_li_3668", "omar_davis_3817", "sara_doe_496"]}
+  - tool: airline_list_all_airports
+    request: "Which airports does the airline serve?"
+    args: {}
+    result: {JFK: "New York", LAX: "Los Angeles", SEA: "Seattle", ORD: "Chicago"}
+
+tau:retail:
+  - tool: retail_get_order_details
+    request: "What's the status of order {oid}?"
+    args: {order_id: "{oid}"}
+    result: {order_id: "{oid}", status: "{status}", items: [{item_id: "1008292230", name: "Desk Lamp"}]}
+    slots: {oid: ["#W9122893", "#W3561391", "#W6371021"], status: ["pending", "delivered", "processed"]}
+  - tool: find_user_id_by_email
+    request: "Find the customer account for {email}."
+    args: {email: "{email}"}
+    result: "{uid}"
+    rows: [{email: "mia.garcia@example.com", uid: "mia_garcia_4516"}, {email: "yusuf.r@example.com", uid: "yusuf_rossi_9620"}]
+  - tool: get_product_details
+    request: "Tell me about product {pid}."
+    args: {product_id: "{pid}"}
+    result: {product_id: "{pid}", name: "{name}", variants: {}}
+    rows: [{pid: "8310926033", name: "Water Bottle"}, {pid: "6086499569", name: "Wireless Earbuds"}]
+  - tool: list_all_product_types
+    request: "What kinds of products does the store sell?"
+    args: {}
+    result: {"Water Bottle": "8310926033", "Wireless Earbuds": "6086499569", "Desk Lamp": "6817146515"}
+
+github:issues:
+  - tool: list_issues
+    request: "List the open issues in {owner}/{repo}."
+    args: {owner: "{owner}", repo: "{repo}", state: "OPEN"}
+    result: {issues: [{number: 41, title: "Flaky test in CI", state: "OPEN"}, {number: 44, title: "Update README", state: "OPEN"}]}
+    slots: {owner: ["acme", "octo-org"], repo: ["api", "web-app", "docs"]}
+  - tool: issue_read
+    request: "Show me issue #{num} in {owner}/{repo}."
+    args: {method: "get", owner: "{owner}", repo: "{repo}", issue_number: "{num}"}
+    result: {number: "{num}", title: "Crash on startup", state: "open"}
+    slots: {owner: ["acme", "octo-org"], repo: ["api", "web-app"], num: [12, 57, 103]}
+
+github:pull_requests:
+  - tool: list_pull_requests
+    request: "What pull requests are open in {owner}/{repo}?"
+    args: {owner: "{owner}", repo: "{repo}", state: "open"}
+    result: [{number: 88, title: "Bump deps", state: "open"}, {number: 91, title: "Add retries", state: "open"}]
+    slots: {owner: ["acme", "octo-org"], repo: ["api", "web-app"]}
+
+github:repos:
+  - tool: list_branches
+    request: "List the branches of {owner}/{repo}."
+    args: {owner: "{owner}", repo: "{repo}"}
+    result: [{name: "main"}, {name: "develop"}, {name: "release-2.3"}]
+    slots: {owner: ["acme", "octo-org"], repo: ["api", "mobile", "web"]}
+  - tool: list_commits
+    request: "Show the latest commits on {owner}/{repo}."
+    args: {owner: "{owner}", repo: "{repo}"}
+    result: [{sha: "9f2c1e7", commit: {message: "Fix typo"}}, {sha: "b41d0a2", commit: {message: "Add CI cache"}}]
+    slots: {owner: ["acme", "octo-org"], repo: ["api", "web-app"]}
+  - tool: get_file_contents
+    request: "Open {path} in {owner}/{repo}."
+    args: {owner: "{owner}", repo: "{repo}", path: "{path}"}
+    result: {type: "file", path: "{path}", content: "..."}
+    slots: {owner: ["acme"], repo: ["api", "web"], path: ["README.md", "package.json"]}
+
+bfcl:math_api:
+  - tool: mean
+    request: "What's the average of {a}, {b} and {c}?"
+    args: {numbers: ["{a}", "{b}", "{c}"]}
+    result: {result: "{m}"}
+    rows: [{a: 4, b: 8, c: 12, m: 8.0}, {a: 10, b: 20, c: 60, m: 30.0}]

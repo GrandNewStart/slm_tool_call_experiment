@@ -1,0 +1,16 @@
+{
+  "version": "dev3",
+  "sha256": "d58661d2b8c7c6c502100294d6fa3f602fa0328bd620d92b6b743a452b53ffd1",
+  "n_cases": 600,
+  "by_task": {
+    "single": 150,
+    "near_miss": 150,
+    "arg_repair": 150,
+    "abstention": 150
+  },
+  "anchors": 25,
+  "unique_toolboxes": 201,
+  "seed": 20261217,
+  "anchors_file": "anchors_dev.yaml",
+  "rotate_t": true
+}

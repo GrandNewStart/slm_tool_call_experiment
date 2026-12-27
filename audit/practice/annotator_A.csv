@@ -1,0 +1,9 @@
+item,blind_answer,blind_match (yes/no),verdict (ok/fix),category (if fix: ambiguous|wrong_gold|matcher_too_strict|matcher_too_loose|history_conflict|unnatural_or_unclear|outside_knowledge|other),note
+I001,,,,,
+I002,,,,,
+I003,,,,,
+I004,,,,,
+I005,,,,,
+I006,,,,,
+I007,,,,,
+I008,,,,,

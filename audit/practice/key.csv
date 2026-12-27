@@ -1,0 +1,9 @@
+item,case_id,anchor,task_type
+I001,car_cruise-single-high-n50-t5,car_cruise,single
+I002,car_doors-near_miss-high-n50-t1,car_doors,near_miss
+I003,car_climate-abstention-high-n50-t15,car_climate,abstention
+I004,air_search-arg_repair-high-n50-t15,air_search,arg_repair
+I005,fs_move-abstention-high-n50-t5,fs_move,abstention
+I006,fs_grep-arg_repair-high-n50-t15,fs_grep,arg_repair
+I007,air_bags-single-high-n50-t1,air_bags,single
+I008,air_cancel-near_miss-high-n50-t5,air_cancel,near_miss

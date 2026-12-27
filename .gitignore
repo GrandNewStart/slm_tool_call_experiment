@@ -1,0 +1,39 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# run outputs: large; archived separately for the replication package
+results/
+models/
+*.gguf
+.pytest_cache/
+data/raw/
+
+# --- private: author identity (keeps the repo usable for double-blind review) ---
+paper_assets/kcse/authors.tex
+paper_assets/kcse/paper-final.pdf
+
+# --- private: internal working notes, not part of the replication package ---
+SECOND_OPINION.md
+
+# --- LaTeX build outputs ---
+paper_assets/kcse/paper.pdf
+*.aux
+*.log
+!tests/*.log
+*.out
+*.xdv
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# --- secrets and machine-local settings ---
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.claude/settings.local.json
+.vscode/
+.idea/

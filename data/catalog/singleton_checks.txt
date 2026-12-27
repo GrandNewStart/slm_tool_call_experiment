@@ -1,0 +1,36 @@
+# Automatic lexical checks on configs/singletons.yaml. Each flag was reviewed by hand;
+# all remaining flags are lexical false positives (homonyms / generic words).
+get_air_quality_index: name topic 'qualit' shared with family tool get_code_quality_finding
+get_air_quality_index / get_service_providers: similar descriptions
+calculate_bmi / light_travel_time: similar descriptions
+calculate_compound_interest / calculate_tax: similar descriptions
+hospital_locate / locate_tallest_mountains: similar descriptions
+local_nursery_find / public_library_find_nearby: similar descriptions
+local_nursery_find / locate_tallest_mountains: similar descriptions
+local_nursery_find / event_finder_find_upcoming: similar descriptions
+US_President_During_Event / reschedule_event: shared name topic {'event'}
+US_President_During_Event / event_finder_find_upcoming: shared name topic {'event'}
+reschedule_event / event_finder_find_upcoming: shared name topic {'event'}
+todo_add / get_collectables_in_season: similar descriptions
+sitefinity_create_contentitem: name topic 'conten' shared with family tool get_file_contents
+board_game_chess_get_top_players / locate_tallest_mountains: similar descriptions
+board_game_chess_get_top_players / card_games_poker_determine_winner: shared name topic {'game'}
+board_game_chess_get_top_players / event_finder_find_upcoming: similar descriptions
+park_information: name topic 'park' shared with family tool activateParkingBrake
+get_latest_carbon_intensity / celebrity_net_worth_get: similar descriptions
+connectBluetooth: description similar to family tool get_user_id
+get_copyright_info: description similar to family tool get_account_info
+get_service_providers: description similar to family tool get_flight_cost
+get_service_providers / get_collectables_in_season: similar descriptions
+get_sensor_alerts: name topic 'alert' shared with family tool get_code_scanning_alert
+get_news: description similar to family tool create_gist
+get_zodiac_compatibility: description similar to family tool compute_exchange_rate
+get_zodiac_compatibility: description similar to family tool estimate_distance
+get_zodiac_compatibility: description similar to family tool search_direct_flight
+get_zodiac_compatibility: description similar to family tool search_onestop_flight
+public_library_find_nearby / publication_year_find: shared name topic {'public'}
+religion_history_info: description similar to family tool get_stock_info
+locate_tallest_mountains / event_finder_find_upcoming: similar descriptions
+light_travel_time: name topic 'travel' shared with family tool authenticate_travel
+card_games_poker_determine_winner: name topic 'card' shared with family tool get_all_credit_cards
+get_neuron_coordinates: description similar to family tool get_tweet

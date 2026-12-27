@@ -1,0 +1,39 @@
+# Experimental matrix (see CONTEXT.md). Changing anything here changes episode hashes.
+seed: 20261217
+tool_counts: [10, 25, 50]
+densities: [low, high]
+conversation_lengths: [1, 5, 15]
+task_types: [single, near_miss, arg_repair, abstention]
+cases_per_task_per_cell: 25
+
+arms:
+  - {id: A,    kind: monolithic}
+  - {id: B,    kind: stateless_full}
+  - {id: C_k0, kind: lazy, k: 0}
+  - {id: C_k2, kind: lazy, k: 2}
+  # Prompt ablation: original (v0) validator prompts from before the pilot revision (prompts/v0/).
+  - {id: B_v0,    kind: stateless_full, validator_prompt: v0}
+  - {id: C_k2_v0, kind: lazy, k: 2, validator_prompt: v0}
+  # Diagnostic arms (RQ3, failure anatomy).
+  # B_hist: validator also sees the conversation history (prompts/hist/validator_b.txt) -> cost of statelessness.
+  - {id: B_hist,   kind: stateless_full, validator_history: true}
+  # C_hist: the same change for the lazy validator (prompts/hist/validator_c.txt); retrieval unchanged.
+  - {id: C_hist,   kind: lazy, k: 2, validator_history: true}
+  # Oracle router: forced onto the gold tool (prefilled reply), still drafts the arguments -> cost of routing.
+  - {id: B_oracle, kind: stateless_full, oracle_router: true}
+  - {id: C_oracle, kind: lazy, k: 2, oracle_router: true}
+  # Optional compute-fairness arm (design decision 9); disabled by default.
+  # - {id: A_sc, kind: monolithic_selfcheck}
+
+lazy:
+  abstention_top_m: 3          # Arm C retrieval size when the router abstains (independent of k)
+  unknown_tool_fuzzy_cutoff: 80 # rapidfuzz score for mapping a hallucinated tool name
+
+decoding:
+  temperature: 0.0
+  top_k: 1
+  max_tokens: 512
+  grammar: null                # main runs are unconstrained so invalid_json stays measurable
+
+density:
+  high_min_same_family_ratio: 0.6

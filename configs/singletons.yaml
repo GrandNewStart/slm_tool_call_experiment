@@ -1,0 +1,62 @@
+# Hand-curated distinct-domain singleton tools (low-density distractors), one per topic.
+# Source pool: BFCL v4 live_simple + simple_python. Selection rules:
+#   - one tool per topic; topic must not overlap any family domain (code hosting, files, messaging,
+#     social posting, support tickets, trading/markets, travel/flights/hotels, vehicles/navigation,
+#     retail orders/groceries, arithmetic/statistics);
+#   - English, 1-10 typed parameters, name describes the function.
+# scripts/build_catalog.py checks these automatically (name-topic disjointness, description Jaccard).
+get_air_quality_index: air quality
+get_movies: cinema showtimes
+calculate_bmi: body metrics
+calculate_compound_interest: savings interest
+fetch_DNA_sequence: genomics
+forest_growth_forecast: forestry
+get_boiling_melting_points: chemistry
+metropolitan_museum_get_top_artworks: art museums
+mix_paint_color: color mixing
+play_artist: music playback
+restaurant_finder: restaurants
+sentiment_analysis: text analytics
+crime_statute_lookup: criminal law
+hospital_locate: hospitals
+local_nursery_find: gardening
+get_recipe: cooking
+soccer_get_last_match: sports results
+thermo_calculate_energy: thermodynamics
+identify_bird: ornithology
+get_bigfive_scores: personality psychology
+US_President_During_Event: US history
+analyze_structure: structural engineering
+reschedule_event: calendar
+process_data: ML preprocessing
+todo_add: to-do lists
+sitefinity_create_contentitem: web CMS
+text_to_speech_convert: speech synthesis
+generate_chart: charts
+predict_house_price: real estate
+board_game_chess_get_top_players: chess
+park_information: national parks
+interior_design_analysis_generate_report: interior design
+get_latest_carbon_intensity: electricity grid
+connectBluetooth: bluetooth devices
+calculate_tax: sales tax
+get_copyright_info: copyright
+get_service_providers: home services
+get_sensor_alerts: IoT sensors
+find_beer: beer
+language_translator_translate: translation
+get_news: news
+get_zodiac_compatibility: astrology
+public_library_find_nearby: libraries
+religion_history_info: religion
+locate_tallest_mountains: mountains
+light_travel_time: astronomy
+celebrity_net_worth_get: celebrities
+get_collectables_in_season: video games
+card_games_poker_determine_winner: card games
+elephant_population_estimate: wildlife
+publication_year_find: books
+event_finder_find_upcoming: live events
+employee_fetch_data: HR records
+generate_circle_image: image generation
+get_neuron_coordinates: neuroscience

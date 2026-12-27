@@ -1,0 +1,38 @@
+[
+  {
+    "old": "get_order_details",
+    "new": "trading_bot_get_order_details",
+    "family": "bfcl:trading_bot",
+    "source": "bfcl-v4:multi_turn/trading_bot@6ea5797"
+  },
+  {
+    "old": "list_all_airports",
+    "new": "travel_booking_list_all_airports",
+    "family": "bfcl:travel_booking",
+    "source": "bfcl-v4:multi_turn/travel_booking@6ea5797"
+  },
+  {
+    "old": "get_user_details",
+    "new": "airline_get_user_details",
+    "family": "tau:airline",
+    "source": "tau-bench:airline@59a200c"
+  },
+  {
+    "old": "list_all_airports",
+    "new": "airline_list_all_airports",
+    "family": "tau:airline",
+    "source": "tau-bench:airline@59a200c"
+  },
+  {
+    "old": "get_order_details",
+    "new": "retail_get_order_details",
+    "family": "tau:retail",
+    "source": "tau-bench:retail@59a200c"
+  },
+  {
+    "old": "get_user_details",
+    "new": "retail_get_user_details",
+    "family": "tau:retail",
+    "source": "tau-bench:retail@59a200c"
+  }
+]

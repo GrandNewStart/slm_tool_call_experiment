@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SLM tool-calling results</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e2dd; --accent: #2f5d8a;
+    --ok: #2e7d4f; --ok-bg: #e5f2ea; --bad: #b3401f; --bad-bg: #fbe9e3; --warn: #9a6a00; --warn-bg: #fbf1d9;
+    --neutral-bg: #eeeeea; --purple: #6a4a9c; --purple-bg: #efe9f7;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 18px; padding: 10px 20px; background: var(--panel);
+           border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  nav button { border: 0; background: none; padding: 6px 10px; font: inherit; color: var(--muted); cursor: pointer;
+               border-radius: 6px; }
+  nav button.on { color: var(--ink); background: var(--neutral-bg); font-weight: 600; }
+  select, input[type=text] { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px;
+                             background: #fff; color: var(--ink); }
+  label.inline { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; }
+  main { padding: 16px 20px; }
+  .muted { color: var(--muted); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+          margin-bottom: 14px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em;
+       position: sticky; top: 0; background: var(--panel); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: #f2f5f9; }
+  tr.sel td { background: #e6eef7 !important; }
+  td.cell { cursor: pointer; }
+  td.cell:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 12px; font-weight: 600;
+           white-space: nowrap; }
+  .b-correct { color: var(--ok); background: var(--ok-bg); }
+  .b-wrong_tool, .b-false_positive_call { color: var(--bad); background: var(--bad-bg); }
+  .b-arg_value_mismatch, .b-schema_error { color: var(--warn); background: var(--warn-bg); }
+  .b-false_negative_call { color: var(--purple); background: var(--purple-bg); }
+  .b-invalid_json, .b-unscored, .b-error, .b-null { color: var(--muted); background: var(--neutral-bg); }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .split { display: grid; grid-template-columns: minmax(420px, 40%) 1fr; gap: 14px; align-items: start; }
+  .list { max-height: calc(100vh - 190px); overflow: auto; padding: 0; }
+  .detail { max-height: calc(100vh - 150px); overflow: auto; }
+  pre { font: 12.5px/1.45 var(--mono); background: #f6f6f3; border: 1px solid var(--line); border-radius: 6px;
+        padding: 8px 10px; margin: 4px 0 10px; white-space: pre-wrap; word-break: break-word; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  h3 { font-size: 12px; margin: 14px 0 4px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .msg { border-left: 3px solid var(--line); padding: 3px 10px; margin: 6px 0; }
+  .msg.user { border-color: #8aa9c9; }
+  .msg.assistant { border-color: #b9b9b2; }
+  .msg.tool { border-color: #d8c48a; }
+  .msg.final { border-color: var(--accent); background: #eef3f9; }
+  .msg .who { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .msg .body { white-space: pre-wrap; word-break: break-word; }
+  .msg.assistant .body, .msg.tool .body { font: 12px/1.4 var(--mono); color: #444; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .tools { font: 12px/1.6 var(--mono); }
+  .tools div { cursor: pointer; padding: 0 4px; border-radius: 4px; }
+  .tools div:hover { background: #f2f5f9; }
+  .tag { font: 11px var(--mono); padding: 0 5px; border-radius: 4px; margin-left: 6px; }
+  .tag.gold { background: var(--ok-bg); color: var(--ok); }
+  .tag.trap, .tag.lure { background: var(--bad-bg); color: var(--bad); }
+  .tag.cand { background: #e6eef7; color: var(--accent); }
+  .cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(330px, 1fr); gap: 12px; overflow-x: auto; }
+  .note { background: var(--warn-bg); color: var(--warn); padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+  .pager { display: flex; gap: 8px; align-items: center; padding: 8px; border-top: 1px solid var(--line); }
+  button.btn { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 3px 10px;
+               cursor: pointer; }
+  button.btn:hover { border-color: var(--accent); }
+  .heat { font-variant-numeric: tabular-nums; text-align: right; }
+  dialog { border: 1px solid var(--line); border-radius: 10px; max-width: 860px; width: 90vw; padding: 16px; }
+  .facets span { margin-right: 10px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SLM tool-calling results</h1>
+  <label class="inline">Dataset <select id="dataset"></select></label>
+  <nav id="tabs">
+    <button data-view="summary">Summary</button>
+    <button data-view="episodes">Episodes</button>
+    <button data-view="contrast">Contrast</button>
+    <button data-view="compare">Case</button>
+    <button data-view="runs">Runs</button>
+  </nav>
+  <span id="status" class="muted"></span>
+</header>
+<main id="main"></main>
+<dialog id="schema"><div id="schema-body"></div><p><button class="btn" onclick="schema.close()">Close</button></p></dialog>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const pct = x => x == null ? "–" : (x * 100).toFixed(1);
+const badge = l => `<span class="badge b-${esc(l)}">${esc(l ?? "–")}</span>`;
+const pretty = o => esc(JSON.stringify(o, null, 2));
+const TASKS = ["single", "near_miss", "arg_repair", "abstention"];
+let DATASETS = [], state = {};
+
+async function api(path, params = {}) {
+  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null));
+  const r = await fetch(`/api/${path}?${qs}`);
+  return r.json();
+}
+function readHash() {
+  state = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  state.view = state.view || "summary";
+}
+function go(patch, replace = false) {
+  const next = {...state, ...patch};
+  Object.keys(next).forEach(k => (next[k] === "" || next[k] == null) && delete next[k]);
+  const h = "#" + new URLSearchParams(next).toString();
+  if (replace) history.replaceState(null, "", h); else location.hash = h;
+  if (replace) render();
+}
+window.addEventListener("hashchange", () => { readHash(); render(); });
+
+function heat(x) {  // white -> green for accuracy
+  if (x == null) return "";
+  const a = Math.max(0, Math.min(1, (x - 0.5) / 0.5));
+  return `background: rgba(46,125,79,${(a * 0.35).toFixed(3)})`;
+}
+
+// ---------------------------------------------------------------- summary
+async function viewSummary() {
+  const by = state.by || "task_type";
+  const s = await api("summary", {dataset: state.dataset, by});
+  const keys = [...new Set(s.rows.flatMap(r => Object.keys(r.by)))];
+  const models = [...new Set(s.rows.map(r => r.model))];
+  let html = `<div class="filters"><label class="inline">Break down by
+    <select id="by">${["task_type", "n", "density", "t"].map(b => `<option ${b === by ? "selected" : ""}>${b}</option>`).join("")}</select></label>
+    <span class="muted">Exact match (%). Click a cell to list its episodes.</span></div>`;
+  for (const m of models) {
+    const rows = s.rows.filter(r => r.model === m);
+    html += `<div class="card"><h2>${esc(m)}</h2><table><thead><tr><th>Arm</th><th>Run</th><th class="num">Episodes</th>
+      <th class="num">Overall</th>${keys.map(k => `<th class="num">${esc(k)}</th>`).join("")}
+      <th class="num">Tool acc.</th><th class="num">Latency p50 (s)</th></tr></thead><tbody>`;
+    for (const r of rows) {
+      const base = {view: "episodes", model: r.model, arm: r.arm, run: r.run};
+      html += `<tr><td><b>${esc(r.arm)}</b>${r.superseded ? ` <span class="note" title="${esc(r.superseded)}">superseded</span>` : ""}</td>
+        <td class="muted">${esc(r.run)}</td><td class="num">${r.episodes}</td>
+        <td class="heat cell" style="${heat(r.exact)}" data-go='${JSON.stringify(base)}'><b>${pct(r.exact)}</b></td>
+        ${keys.map(k => { const c = r.by[k]; return `<td class="heat cell" style="${heat(c?.exact)}" title="n=${c?.n ?? 0}"
+           data-go='${JSON.stringify({...base, [by]: k})}'>${pct(c?.exact)}</td>`; }).join("")}
+        <td class="num">${pct(r.tool_ok)}</td><td class="num">${r.latency_p50_ms == null ? "–" : (r.latency_p50_ms / 1000).toFixed(2)}</td></tr>`;
+    }
+    html += `</tbody></table></div>`;
+  }
+  $("#main").innerHTML = html;
+  $("#by").onchange = e => go({by: e.target.value});
+  document.querySelectorAll("[data-go]").forEach(td => td.onclick = () => {
+    const g = JSON.parse(td.dataset.go);
+    go({view: "episodes", model: g.model, arm: g.arm, run: g.run, task_type: g.task_type || "", n: g.n || "",
+        density: g.density || "", t: g.t || "", label: "", router_label: "", q: "", offset: "", key: "", erun: ""});
+  });
+}
+
+// ---------------------------------------------------------------- episodes
+const FILTERS = ["run", "model", "arm", "task_type", "n", "density", "t", "label", "router_label"];
+async function viewEpisodes() {
+  const ds = DATASETS.find(d => d.dataset === state.dataset);
+  const runs = ds.runs.map(r => r.run), models = [...new Set(ds.runs.flatMap(r => r.models))];
+  const arms = [...new Set(ds.runs.flatMap(r => r.arms))].sort();
+  const opts = {run: runs, model: models, arm: arms, task_type: TASKS, n: ["10", "25", "50"], density: ["low", "high"],
+    t: ["1", "5", "15"],
+    label: ["correct", "wrong_tool", "arg_value_mismatch", "schema_error", "false_positive_call", "false_negative_call", "invalid_json"],
+    router_label: ["correct", "wrong_tool", "arg_value_mismatch", "schema_error", "false_positive_call", "false_negative_call", "invalid_json"]};
+  const limit = 100, offset = +(state.offset || 0);
+  const res = await api("episodes", {dataset: state.dataset, ...Object.fromEntries(FILTERS.map(f => [f, state[f]])),
+                                     q: state.q, hd: state.hd, hide_superseded: state.hs, offset, limit});
+  let html = `<div class="filters">${FILTERS.map(f => `<label class="inline">${f.replace("_", " ")}
+      <select data-f="${f}"><option value="">all</option>${opts[f].map(o => `<option ${String(state[f]) === String(o) ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`).join("")}
+    <input type="text" id="q" placeholder="search request / outputs" value="${esc(state.q || "")}" size="24">
+    <label class="inline"><input type="checkbox" id="hd" ${state.hd === "1" ? "checked" : ""}> history-dependent</label>
+    <label class="inline"><input type="checkbox" id="hs" ${state.hs === "1" ? "checked" : ""}> hide superseded</label>
+    <button class="btn" id="clear">Clear</button></div>
+    <div class="facets muted">${Object.entries(res.facets.label).map(([k, v]) => `<span>${badge(k)} ${v}</span>`).join("")}</div>
+    <div class="split" style="margin-top:8px"><div class="card list"><table><thead><tr><th>Case</th><th>Model</th><th>Arm</th>
+      <th>Final</th><th>Router</th><th class="num">s</th></tr></thead><tbody>
+    ${res.rows.map(e => `<tr class="click ${e.key === state.key && e.run === state.erun ? "sel" : ""}" data-key="${e.key}" data-run="${esc(e.run)}">
+        <td><div>${esc(e.case_id)}</div></td><td class="muted">${esc(e.model)}</td><td>${esc(e.arm)}${e.superseded ? " <span class='note'>old</span>" : ""}</td>
+        <td>${badge(e.label)}</td><td>${e.router_label ? badge(e.router_label) : ""}</td>
+        <td class="num">${(e.latency_ms / 1000).toFixed(1)}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="pager"><button class="btn" id="prev" ${offset === 0 ? "disabled" : ""}>‹ Prev</button>
+      <span class="muted">${res.total ? offset + 1 : 0}–${Math.min(offset + limit, res.total)} of ${res.total}</span>
+      <button class="btn" id="next" ${offset + limit >= res.total ? "disabled" : ""}>Next ›</button></div></div>
+    <div class="card detail" id="detail"><p class="muted">Select an episode.</p></div></div>`;
+  $("#main").innerHTML = html;
+  document.querySelectorAll("[data-f]").forEach(s => s.onchange = () => go({[s.dataset.f]: s.value, offset: ""}));
+  $("#q").onkeydown = e => { if (e.key === "Enter") go({q: e.target.value, offset: ""}); };
+  $("#hd").onchange = e => go({hd: e.target.checked ? "1" : "", offset: ""});
+  $("#hs").onchange = e => go({hs: e.target.checked ? "1" : "", offset: ""});
+  $("#clear").onclick = () => go(Object.fromEntries([...FILTERS, "q", "hd", "hs", "offset", "key", "erun"].map(f => [f, ""])));
+  $("#prev").onclick = () => go({offset: Math.max(0, offset - limit)});
+  $("#next").onclick = () => go({offset: offset + limit});
+  document.querySelectorAll("tr[data-key]").forEach(tr => tr.onclick = () => go({key: tr.dataset.key, erun: tr.dataset.run}));
+  if (state.key && state.erun) showEpisode(state.erun, state.key);
+}
+
+function conversation(c) {
+  return c.messages.map((m, i) => {
+    const final = i === c.messages.length - 1;
+    const who = m.role === "tool" ? `tool result (${m.tool_name})` : m.role;
+    return `<div class="msg ${m.role} ${final ? "final" : ""}"><div class="who">${esc(who)}${final ? " · scored turn" : ""}</div>
+      <div class="body">${esc(m.content)}</div></div>`;
+  }).join("");
+}
+function caseFacts(c) {
+  const meta = Object.entries(c.meta || {}).map(([k, v]) => `<div>${esc(k)}</div><div>${esc(typeof v === "object" ? JSON.stringify(v) : v)}</div>`).join("");
+  return `<div class="kv"><div>task</div><div>${esc(c.task_type)}</div><div>N / density / T</div><div>${c.n} / ${esc(c.density)} / ${c.t}</div>
+    <div>anchor</div><div>${esc(c.anchor)}</div>${meta}</div>`;
+}
+function toolbox(c, coarse, candidates) {
+  const meta = c.meta || {}, cand = new Set(candidates || []);
+  return `<div class="tools">${c.tools.map(n => {
+    const tags = [n === c.gold?.tool ? "<span class='tag gold'>gold</span>" : "", n === meta.trap ? "<span class='tag trap'>trap</span>" : "",
+                  n === meta.lure ? "<span class='tag lure'>lure</span>" : "", cand.has(n) ? "<span class='tag cand'>validator saw</span>" : ""].join("");
+    return `<div data-tool="${esc(n)}" title="${esc(coarse?.[n]?.line || "")}">${esc(n)}${tags}</div>`;
+  }).join("")}</div>`;
+}
+function bindTools(coarse) {
+  document.querySelectorAll("[data-tool]").forEach(d => d.onclick = () => {
+    const t = coarse?.[d.dataset.tool];
+    $("#schema-body").innerHTML = t ? `<h2>${esc(d.dataset.tool)}</h2><p class="muted">${esc(t.family)}</p>
+      <h3>Coarse line (router)</h3><pre>${esc(t.line)}</pre><h3>Full schema</h3><pre>${pretty(t.schema)}</pre>` : "Not in catalog.";
+    $("#schema").showModal();
+  });
+}
+async function showEpisode(run, key) {
+  const d = await api("episode", {run, key});
+  if (d.error) { $("#detail").innerHTML = esc(d.error); return; }
+  const r = d.raw, c = d.case, s = d.summary;
+  const calls = (r.calls || []).map(x => `<tr><td>${esc(x.role)}</td><td class="num">${x.prompt_tokens}</td><td class="num">${x.cached_tokens}</td>
+      <td class="num">${x.completion_tokens}</td><td class="num">${Math.round(x.prompt_ms)}</td><td class="num">${Math.round(x.wall_ms)}</td></tr>`).join("");
+  $("#detail").innerHTML = `
+    <h2>${esc(r.case_id)}</h2>
+    <p>${badge(s.label)} <b>${esc(s.arm)}</b> · ${esc(s.model)} · run ${esc(s.run)}
+      ${s.router_label ? ` · router: ${badge(s.router_label)}` : ""} ${s.superseded ? `<span class="note">${esc(s.superseded)}</span>` : ""}
+      <button class="btn" id="cmp" style="float:right">Compare all arms on this case</button></p>
+    <h3>Case</h3>${caseFacts(c)}
+    <h3>Conversation</h3>${conversation(c)}
+    <h3>Gold</h3><pre>${pretty(c.gold)}</pre>${c.alt_gold?.length ? `<h3>Also accepted</h3><pre>${pretty(c.alt_gold)}</pre>` : ""}
+    ${r.router_raw != null ? `<h3>Router output <span class="muted">(${esc(r.router_parse_mode)})${r.router_forced ? " · forced/unparsed (oracle)" : ""}</span></h3><pre>${esc(r.router_raw)}</pre>` : ""}
+    ${r.candidates ? `<h3>Validator candidates <span class="muted">(lookup: ${esc(r.lookup_path)})</span></h3><pre>${esc(r.candidates.join(", "))}</pre>` : ""}
+    <h3>${r.router_raw != null ? "Validator output" : "Model output"} <span class="muted">(${esc(r.final_parse_mode)})</span></h3><pre>${esc(r.final_raw)}</pre>
+    <h3>Final call (parsed)</h3><pre>${pretty(r.final_call)}</pre>
+    <h3>Calls</h3><table><thead><tr><th>Role</th><th class="num">Prompt tok</th><th class="num">Cached</th><th class="num">Out tok</th>
+      <th class="num">Prompt ms</th><th class="num">Wall ms</th></tr></thead><tbody>${calls}</tbody></table>
+    <h3>Toolbox (${c.tools.length})</h3>${toolbox(c, d.coarse, r.candidates)}`;
+  bindTools(d.coarse);
+  $("#cmp").onclick = () => go({view: "compare", case_id: r.case_id, cmodel: s.model});
+}
+
+// ---------------------------------------------------------------- compare one case across arms
+async function viewCompare() {
+  if (!state.case_id) { $("#main").innerHTML = `<div class="card muted">Pick a case from Episodes or Contrast first.</div>`; return; }
+  const ds = DATASETS.find(d => d.dataset === state.dataset);
+  const models = [...new Set(ds.runs.flatMap(r => r.models))];
+  const d = await api("compare", {dataset: state.dataset, case_id: state.case_id, model: state.cmodel});
+  const c = d.case;
+  const eps = d.episodes.filter(e => state.hs !== "1" || !e.summary.superseded);
+  $("#main").innerHTML = `<div class="filters"><b>${esc(state.case_id)}</b>
+      <label class="inline">model <select id="cm"><option value="">all</option>${models.map(m => `<option ${m === state.cmodel ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+      <label class="inline"><input type="checkbox" id="hs" ${state.hs === "1" ? "checked" : ""}> hide superseded</label></div>
+    <div class="split" style="grid-template-columns: minmax(340px, 30%) 1fr">
+      <div class="card detail"><h3>Case</h3>${caseFacts(c)}<h3>Conversation</h3>${conversation(c)}<h3>Gold</h3><pre>${pretty(c.gold)}</pre>
+        ${c.alt_gold?.length ? `<h3>Also accepted</h3><pre>${pretty(c.alt_gold)}</pre>` : ""}</div>
+      <div class="cols">${eps.map(e => { const r = e.raw, s = e.summary; return `<div class="card detail">
+        <p>${badge(s.label)} <b>${esc(s.arm)}</b> <span class="muted">${esc(s.model)} · ${esc(s.run)}</span>
+          ${s.superseded ? "<span class='note'>superseded</span>" : ""}</p>
+        ${r.router_raw != null ? `<h3>Router ${s.router_label ? badge(s.router_label) : ""}</h3><pre>${esc(r.router_raw)}</pre>` : ""}
+        ${r.candidates ? `<h3>Candidates</h3><pre>${esc(r.candidates.join(", "))}</pre>` : ""}
+        <h3>${r.router_raw != null ? "Validator" : "Output"}</h3><pre>${esc(r.final_raw)}</pre>
+        <h3>Final</h3><pre>${pretty(r.final_call)}</pre>
+        <p><a href="#" data-key="${r.key}" data-run="${esc(s.run)}" data-model="${esc(s.model)}" data-arm="${esc(s.arm)}">open episode</a></p></div>`; }).join("")}</div></div>`;
+  $("#cm").onchange = e => go({cmodel: e.target.value});
+  $("#hs").onchange = e => go({hs: e.target.checked ? "1" : ""});
+  document.querySelectorAll("a[data-key]").forEach(a => a.onclick = ev => { ev.preventDefault();
+    go({view: "episodes", key: a.dataset.key, erun: a.dataset.run, model: a.dataset.model, arm: a.dataset.arm, run: a.dataset.run,
+        q: state.case_id, task_type: "", n: "", density: "", t: "", label: "", router_label: "", offset: ""}); });
+}
+
+// ---------------------------------------------------------------- contrast
+async function viewContrast() {
+  const ds = DATASETS.find(d => d.dataset === state.dataset);
+  const models = [...new Set(ds.runs.flatMap(r => r.models))];
+  const arms = [...new Set(ds.runs.flatMap(r => r.arms))].sort();
+  const st = {model: state.xm || models[0], a1: state.a1 || (arms.includes("B") ? "B" : arms[0]), s1: state.s1 || "wrong",
+              a2: state.a2 || (arms.includes("B_hist") ? "B_hist" : arms[1] || arms[0]), s2: state.s2 || "correct", task: state.xt || ""};
+  const sel = (id, list, v) => `<select id="${id}">${list.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  const res = await api("contrast", {dataset: state.dataset, model: st.model, a1: st.a1, s1: st.s1, a2: st.a2, s2: st.s2, task: st.task});
+  $("#main").innerHTML = `<div class="card"><div class="filters">Cases where
+      ${sel("xm", models, st.model)} with ${sel("a1", arms, st.a1)} is ${sel("s1", ["wrong", "correct"], st.s1)}
+      and ${sel("a2", arms, st.a2)} is ${sel("s2", ["correct", "wrong"], st.s2)}
+      <label class="inline">task <select id="xt"><option value="">all</option>${TASKS.map(t => `<option ${t === st.task ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <b>${res.total} cases</b></div>
+    <table><thead><tr><th>Case</th><th>Task</th><th>${esc(st.a1)}</th><th>router</th><th>${esc(st.a2)}</th><th>router</th></tr></thead><tbody>
+    ${res.rows.map(r => `<tr class="click" data-case="${esc(r.case_id)}"><td>${esc(r.case_id)}</td><td>${esc(r.task_type)}</td>
+      <td>${badge(r.a1.label)}</td><td>${r.a1.router_label ? badge(r.a1.router_label) : ""}</td>
+      <td>${badge(r.a2.label)}</td><td>${r.a2.router_label ? badge(r.a2.router_label) : ""}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  for (const [id, k] of [["xm", "xm"], ["a1", "a1"], ["s1", "s1"], ["a2", "a2"], ["s2", "s2"], ["xt", "xt"]])
+    $("#" + id).onchange = e => go({[k]: e.target.value});
+  document.querySelectorAll("tr[data-case]").forEach(tr => tr.onclick = () => go({view: "compare", case_id: tr.dataset.case, cmodel: st.model}));
+}
+
+// ---------------------------------------------------------------- runs
+async function viewRuns() {
+  const runs = await api("run_meta", {dataset: state.dataset});
+  $("#main").innerHTML = runs.map(r => `<div class="card"><h2>${esc(r.run)}</h2>
+    <p class="muted">${r.episodes} episodes · arms ${esc(r.arms.join(", "))} · ${r.scored ? "scored" : "not scored"}</p>
+    ${Object.entries(r.meta).map(([m, x]) => `<h3>${esc(m)}</h3><div class="kv">
+      <div>llama.cpp</div><div>${esc(x.llama_server_version)}</div>
+      <div>model file</div><div>${esc(x.model_spec?.file)} <span class="muted">${esc((x.model_spec?.sha256 || "").slice(0, 12))}…</span></div>
+      <div>decoding</div><div>${esc(JSON.stringify(x.decoding))}</div>
+      ${x.groups.map(g => `<div>server: ${esc((g.arms || []).join(", "))}</div><div>${g.slots ?? "?"} slot(s) × ${g.ctx_per_slot ?? "?"} ctx · buffers ${esc(JSON.stringify(g.vram_buffers_mib))}</div>`).join("")}
+    </div>`).join("")}</div>`).join("");
+}
+
+// ---------------------------------------------------------------- shell
+async function render() {
+  if (!state.dataset) state.dataset = DATASETS[0]?.dataset;
+  $("#dataset").value = state.dataset;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === state.view));
+  $("#status").textContent = "loading…";
+  try {
+    await ({summary: viewSummary, episodes: viewEpisodes, compare: viewCompare, contrast: viewContrast, runs: viewRuns}[state.view] || viewSummary)();
+    $("#status").textContent = "";
+  } catch (e) { $("#status").textContent = "error: " + e.message; console.error(e); }
+}
+(async () => {
+  DATASETS = await api("datasets");
+  $("#dataset").innerHTML = DATASETS.map(d => `<option value="${esc(d.dataset)}">${esc(d.dataset)} (${d.cases} cases, ${d.runs.length} runs)</option>`).join("");
+  $("#dataset").onchange = e => { location.hash = "#" + new URLSearchParams({view: state.view, dataset: e.target.value}); };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => go({view: b.dataset.view}));
+  readHash();
+  render();
+})();
+</script>
+</body>
+</html>

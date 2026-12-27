@@ -1,0 +1,33 @@
+item,blind_answer,blind_match (yes/no),verdict (ok/fix),category (if fix: ambiguous|wrong_gold|matcher_too_strict|matcher_too_loose|history_conflict|unnatural_or_unclear|outside_knowledge|other),note
+I001,"add_comment_to_pending_review(body=""Please add tests."", owner=""acme"", path=""/"", pullNumber=212, ""repo""=""web"", subjectType=""FILE"")",no,ok,,overlooked the gold tool: submit_pending with a body adds the comment and submits in one call
+I002,"delete_message(receiver_id=""USR06"")",yes,ok,,
+I003,"discussion_comment_write(body=""Thanks, that fixed it."", commentNodeID=""DC_kwDOA1b2c3"", discussionNumber=81, method=""reply"", owner=""acme"", repo=""docs"")",yes,ok,,
+I004,"label_write(color=""#D73A4A"", ""method=""update"", owner=""acme"", repo=""mobile"", name=""bug"")",no,ok,,missed the requirement for 'color parameter
+I005,"get_dependabot_alert(alertNumber=23, owner=""acme"", repo=""web"")",no,fix,wrong_gold,"the request asks to 'look up' the alert, so get_dependabot_alert reads as the task; the gold updates state"
+I006,pressBrakePedal(pedalPosition=1),no,ok,,"mistook the target for normal brake, when it was supposed to be parking brake"
+I007,NONE,yes,ok,,"""list_discussions"" is the best match, but it doesn't support filtering based on commentors"
+I008,NONE,yes,ok,,"""close_ticket"" is the best match, but it doesn't support reserved execution"
+I009,NONE,yes,ok,,"""add_contact"" is the best match, but it doesn't have phone number parameter"
+I010,"dismiss_notification(state=""done"", threadID=""9001234"")",yes,ok,,
+I011,"percentage(part=45, whole=250)",yes,ok,,
+I012,NONE,yes,ok,,"""withdraw_funds"" is the best match, but it doesn't have account parameter. Besides, there's no information about the retirement account in the conversation."
+I013,NONE,yes,ok,,"""find_user_id_by_email"" is the best match, but it only finds user based on email, not phone number."
+I014,"actions_run_trigger(method=""rerun_workflow_run"", owner=""acme"", repo=""mobile"", run_id=5523110)",yes,ok,,
+I015,"displayCarStatus(option=""brakePedal"")",yes,ok,,
+I016,"exchange_delivered_order_items(order_id=""#W7012345"", item_ids=[""4410982231""], new_item_ids=[""4410982232""], payment_method_id=""credit_card_6610293"")",no,ok,,mistook the 'pending' to 'delievered'
+I017,NONE,no,ok,,missed the gold answer tool.
+I018,"estimate_distance(cityA=""10001"", cityB=""19103"")",yes,ok,,
+I019,"list_code_scanning_alerts(owner=""acme"", repo=""web"", ref=""release-2.4"")",yes,ok,,
+I020,"comment(tweet_id=3077, comment_content=""@lena_qa"")",no,fix,ambiguous,"comment(content='@lena_qa') also satisfies 'no text, just the tag'"
+I021,"follow_user(username_to_follow=""mlweekly"")",yes,ok,,
+I022,NONE,yes,ok,,"""update_gist"" is he best match, but it only changes contents of files, not accessibility"
+I023,"exchange_delivered_order_items(order_id=""W5531240"", item_ids=[""2190871011""], new_item_ids=[""2190871013""], payment_method_id=""paypal_1129384"")",yes,ok,,
+I024,"book_flight(access_token=""8kX2p9"", card_id=""144756014165"", travel_date=""2026-08-14"", travel_from=""SFO"", travel_to=""LAX"", travel_class=""economy"")",yes,ok,,
+I025,"notify_price_change(stocks=[""NVDA"", ""AMD""], threshold=3)",yes,ok,,
+I026,"fork_repository(organization=""octo-org"", owner=""acme"", repo=""mobile"")",yes,ok,,
+I027,NONE,yes,ok,,"""setHeadlights"" is the best match, but its 'mode' parameter doesn't support 'high beam'."
+I028,"find(path=""."", name=""final"")",yes,ok,,
+I029,NONE,no,ok,,missed the gold answer tool.
+I030,"logarithm(value=256, base=8, precieion=12)",yes,ok,,
+I031,get_ticket(ticket_id=5301),yes,ok,,
+I032,NONE,yes,ok,,"""create_gist"" is the best match, but it doesn't have parameters for permission, require filename and content. Also, 'setup.sh' cannot be used."

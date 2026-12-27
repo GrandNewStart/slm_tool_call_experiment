@@ -1,0 +1,16 @@
+{
+  "version": "test_r1",
+  "sha256": "5775983050a902b2edff9e70914aa25aa62c02469175688e8f541c33c13b8958",
+  "n_cases": 1728,
+  "by_task": {
+    "single": 432,
+    "near_miss": 432,
+    "arg_repair": 432,
+    "abstention": 432
+  },
+  "anchors": 72,
+  "unique_toolboxes": 553,
+  "seed": 20261217,
+  "anchors_file": "anchors_test.yaml",
+  "rotate_t": true
+}
